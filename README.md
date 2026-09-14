@@ -13,13 +13,12 @@ with the path of the folder currently displayed by Finder.
 - **Copy Path** copies the full path of the current Finder folder to the clipboard.
 - The toolbar uses a native macOS template icon that automatically adapts to
   Light and Dark appearances.
-- No Finder contextual-menu item is installed, and no file content is read or
-  modified.
 
 ### Install the prebuilt app
 
 A compiled, ready-to-use copy is included at `dist/FinderUtil.app`. You do not
-need Xcode to use it.
+need Xcode to use it. The prebuilt app is a Universal Binary that supports both
+Intel and Apple Silicon Macs.
 
 1. Copy `dist/FinderUtil.app` to the Applications folder and open it once.
 2. Click **Manage Finder Extensions** and enable **FinderUtil**.
@@ -50,11 +49,11 @@ FinderUtil 是一个轻量的 macOS Finder 工具栏扩展，用于快速处理 
 - **Open in Terminal**：打开系统 Terminal，并自动进入当前 Finder 目录。
 - **Copy Path**：将当前 Finder 目录的完整路径复制到系统剪贴板。
 - 工具栏采用 macOS 原生模板图标，自动适配浅色和深色外观。
-- 不添加 Finder 右键菜单，也不会读取或修改目录中的文件。
 
 ### 直接安装已编译版本
 
-`dist/FinderUtil.app` 是已经编译好的可用版本，直接安装即可，不需要 Xcode。
+`dist/FinderUtil.app` 是已经编译好的通用版本（Universal Binary），同时支持
+Intel 和 Apple 芯片 Mac，直接安装即可，不需要 Xcode。
 
 1. 将 `dist/FinderUtil.app` 复制到“应用程序”文件夹，然后打开一次。
 2. 点击 **Manage Finder Extensions**，在系统设置中启用 **FinderUtil**。
