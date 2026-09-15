@@ -1,0 +1,95 @@
+name: Build ARM64 Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Git tag to publish
+        required: true
+        default: 1.0.0
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish ARM64 app
+    runs-on: macos-14
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git rev-parse --verify "refs/tags/${RELEASE_TAG}"
+
+      - name: Set bundle version from tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" FinderUtil/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" FinderUtil/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" FinderUtilExtension/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" FinderUtilExtension/Info.plist
+
+      - name: Build ARM64 Release
+        run: |
+          xcodebuild \
+            -project FinderUtil.xcodeproj \
+            -scheme FinderUtil \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/FinderUtilDerivedData" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            build
+
+      - name: Verify ARM64 binaries
+        run: |
+          APP="$RUNNER_TEMP/FinderUtilDerivedData/Build/Products/Release/FinderUtil.app"
+          file "$APP/Contents/MacOS/FinderUtil"
+          file "$APP/Contents/PlugIns/FinderUtilExtension.appex/Contents/MacOS/FinderUtilExtension"
+          test "$(lipo -archs "$APP/Contents/MacOS/FinderUtil")" = "arm64"
+          test "$(lipo -archs "$APP/Contents/PlugIns/FinderUtilExtension.appex/Contents/MacOS/FinderUtilExtension")" = "arm64"
+          codesign --verify --deep --strict "$APP"
+
+      - name: Create ZIP archive
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          APP="$RUNNER_TEMP/FinderUtilDerivedData/Build/Products/Release/FinderUtil.app"
+          ARCHIVE="FinderUtil-${RELEASE_TAG}-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$ARCHIVE"
+          shasum -a 256 "$ARCHIVE"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FinderUtil-${{ inputs.tag }}-arm64
+          path: FinderUtil-${{ inputs.tag }}-arm64.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          ARCHIVE="FinderUtil-${RELEASE_TAG}-arm64.zip"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$ARCHIVE" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$ARCHIVE" \
+              --title "FinderUtil ${RELEASE_TAG}" \
+              --generate-notes
+          fi
