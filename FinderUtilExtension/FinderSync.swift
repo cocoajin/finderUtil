@@ -49,18 +49,37 @@ final class FinderSync: FIFinderSync {
         copyIcon?.isTemplate = true
         copyItem.image = copyIcon
         menu.addItem(copyItem)
+
+        let parentItem = NSMenuItem(
+            title: "Go Parent Folder",
+            action: #selector(goToParentFolder(_:)),
+            keyEquivalent: ""
+        )
+        parentItem.target = self
+        parentItem.image = NSImage(systemSymbolName: "arrow.up", accessibilityDescription: "Go Parent Folder")
+        parentItem.image?.isTemplate = true
+        menu.insertItem(parentItem, at: 0)
         return menu
     }
 
+    @objc private func goToParentFolder(_ sender: NSMenuItem) {
+        // 让主应用操作 Finder 当前窗口，不依赖监控目录中可能为空的路径。
+        sendRequest(action: "parent", directoryURL: nil)
+    }
+
     @objc private func copyPath(_ sender: Any?) {
-        guard let directoryURL = FIFinderSyncController.default().targetedURL() else {
+        let controller = FIFinderSyncController.default()
+        let selectedURLs = controller.selectedItemURLs() ?? []
+        // 优先复制所选项目的完整路径；多选时按行分隔，无选择时回退到当前目录。
+        let urls = selectedURLs.isEmpty ? controller.targetedURL().map { [$0] } ?? [] : selectedURLs
+        guard !urls.isEmpty else {
             NSSound.beep()
             return
         }
 
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
-        if !pasteboard.setString(directoryURL.path, forType: .string) {
+        if !pasteboard.setString(urls.map(\.path).joined(separator: "\n"), forType: .string) {
             NSSound.beep()
         }
     }
@@ -71,17 +90,28 @@ final class FinderSync: FIFinderSync {
             return
         }
 
+        sendRequest(action: "open", directoryURL: directoryURL)
+    }
+
+    private func sendRequest(action: String, directoryURL: URL?) {
         var request = URLComponents()
         request.scheme = "finderutil"
-        request.host = "open"
-        request.queryItems = [URLQueryItem(name: "path", value: directoryURL.path)]
+        request.host = action
+        if let directoryURL {
+            request.queryItems = [URLQueryItem(name: "path", value: directoryURL.path)]
+        }
 
         guard let requestURL = request.url else {
             NSSound.beep()
             return
         }
 
-        NSWorkspace.shared.open(requestURL, configuration: .init()) { _, error in
+        // 明确打开当前扩展所属的应用，避免系统选中旧版本或开发目录中的副本。
+        let applicationURL = Bundle.main.bundleURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        NSWorkspace.shared.open([requestURL], withApplicationAt: applicationURL, configuration: .init()) { _, error in
             if error != nil {
                 NSSound.beep()
             }
