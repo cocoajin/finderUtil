@@ -38,7 +38,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>9</string>
+	<string>10</string>
 	<key>DTCompiler</key>
 	<string>com.apple.compilers.llvm.clang.1_0</string>
 	<key>DTPlatformBuild</key>
@@ -58,7 +58,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>FinderUtil needs permission to navigate the current Finder window to its parent folder.</string>
+	<string>FinderUtil needs permission to go to the parent folder and to read Finder paths when the toolbar cannot provide them.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

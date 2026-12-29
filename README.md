@@ -23,18 +23,18 @@ A compiled, ready-to-use copy is included at `dist/FinderUtil.app`. You do not
 need Xcode to use it. The prebuilt app is a Universal Binary that supports both
 Intel and Apple Silicon Macs.
 
-You can also download [FinderUtil 1.4 build 9](dist/FinderUtil-1.4-build9.zip),
+You can also download [FinderUtil 1.4 build 10](dist/FinderUtil-1.4-build10.zip),
 extract it, and install the included app.
 
 1. Copy `dist/FinderUtil.app` to the Applications folder and open it once.
 2. Click **Manage Finder Extensions** and enable **FinderUtil**.
 3. In Finder, choose **View → Customize Toolbar…**.
-4. Drag **Open Terminal Here** beside the current folder name.
+4. Drag **FinderUtil** beside the current folder name.
 5. Click the toolbar icon, then choose **Go Parent Folder**, **Open in Terminal**,
    or **Copy Path**.
 
-On first use of **Go Parent Folder**, allow FinderUtil to control Finder when
-macOS asks. If access was denied, enable Finder under **System Settings → Privacy
+Allow FinderUtil to control Finder for **Go Parent Folder** or when the toolbar
+cannot provide the path. If access was denied, enable Finder under **System Settings → Privacy
 & Security → Automation → FinderUtil**.
 
 If an updated extension does not appear immediately, disable the old extension,
@@ -42,8 +42,8 @@ replace the app, enable the extension again, and relaunch Finder.
 
 ### Build from source
 
-Run `./build.sh`, or open `FinderUtil.xcodeproj` in Xcode and build the Release
-scheme. The finished application is written to `dist/FinderUtil.app`.
+Run `./build.sh` to produce the universal app and ZIP in `dist/`, or build the
+Release configuration in Xcode.
 
 ### System requirements
 
@@ -68,18 +68,18 @@ FinderUtil 是一个轻量的 macOS Finder 工具栏扩展，用于快速处理 
 `dist/FinderUtil.app` 是已经编译好的通用版本（Universal Binary），同时支持
 Intel 和 Apple 芯片 Mac，直接安装即可，不需要 Xcode。
 
-也可以下载 [FinderUtil 1.4 build 9](dist/FinderUtil-1.4-build9.zip)，解压后安装
+也可以下载 [FinderUtil 1.4 build 10](dist/FinderUtil-1.4-build10.zip)，解压后安装
 其中的应用。
 
 1. 将 `dist/FinderUtil.app` 复制到“应用程序”文件夹，然后打开一次。
 2. 点击 **Manage Finder Extensions**，在系统设置中启用 **FinderUtil**。
 3. 打开 Finder，选择菜单栏的“显示 → 自定工具栏…”。
-4. 将 **Open Terminal Here** 图标拖到 Finder 顶部工具栏，建议放在当前目录
+4. 将 **FinderUtil** 图标拖到 Finder 顶部工具栏，建议放在当前目录
    名称旁边。
 5. 点击工具栏图标，然后选择 **Go Parent Folder**、**Open in Terminal** 或
    **Copy Path**。
 
-首次使用 **Go Parent Folder** 时，请在 macOS 提示中允许 FinderUtil 控制 Finder。
+使用 **Go Parent Folder** 或工具栏无法提供路径时，请按提示允许 FinderUtil 控制 Finder。
 如果之前拒绝了权限，可前往“系统设置 → 隐私与安全性 → 自动化 → FinderUtil”
 开启 Finder 权限。
 
@@ -88,8 +88,8 @@ Intel 和 Apple 芯片 Mac，直接安装即可，不需要 Xcode。
 
 ### 从源码构建
 
-运行 `./build.sh`；也可以使用 Xcode 打开 `FinderUtil.xcodeproj`，选择 Release
-配置进行构建。构建完成的应用位于 `dist/FinderUtil.app`。
+运行 `./build.sh` 在 `dist/` 生成通用版应用和 ZIP 安装包；也可以使用 Xcode 打开
+`FinderUtil.xcodeproj`，选择 Release 配置进行构建。
 
 ### 系统要求
 

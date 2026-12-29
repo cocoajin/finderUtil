@@ -5,7 +5,7 @@ final class FinderSync: FIFinderSync {
     private let icon: NSImage = {
         let image = NSImage(
             systemSymbolName: "terminal",
-            accessibilityDescription: "Open Terminal Here"
+            accessibilityDescription: "FinderUtil"
         ) ?? NSImage(named: NSImage.actionTemplateName)!
         image.isTemplate = true
         return image
@@ -19,8 +19,8 @@ final class FinderSync: FIFinderSync {
         ]
     }
 
-    override var toolbarItemName: String { "Open Terminal Here" }
-    override var toolbarItemToolTip: String { "Open Terminal in this Finder folder" }
+    override var toolbarItemName: String { "FinderUtil" }
+    override var toolbarItemToolTip: String { "FinderUtil" }
     override var toolbarItemImage: NSImage { icon }
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu? {
@@ -63,45 +63,30 @@ final class FinderSync: FIFinderSync {
     }
 
     @objc private func goToParentFolder(_ sender: NSMenuItem) {
-        // 让主应用操作 Finder 当前窗口，不依赖监控目录中可能为空的路径。
-        sendRequest(action: "parent", directoryURL: nil)
+        sendRequest(.parent, directory: FIFinderSyncController.default().targetedURL())
     }
 
     @objc private func copyPath(_ sender: Any?) {
         let controller = FIFinderSyncController.default()
-        let selectedURLs = controller.selectedItemURLs() ?? []
-        // 优先复制所选项目的完整路径；多选时按行分隔，无选择时回退到当前目录。
-        let urls = selectedURLs.isEmpty ? controller.targetedURL().map { [$0] } ?? [] : selectedURLs
-        guard !urls.isEmpty else {
-            NSSound.beep()
-            return
-        }
-
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        if !pasteboard.setString(urls.map(\.path).joined(separator: "\n"), forType: .string) {
-            NSSound.beep()
+        if let selected = controller.selectedItemURLs(), !selected.isEmpty, selected.allSatisfy(\.isFileURL) {
+            FinderRequest.copyPaths(selected.map(\.path))
+        } else if let directory = controller.targetedURL(), directory.isFileURL {
+            FinderRequest.copyPaths([directory.path])
+        } else {
+            // 监控范围外没有路径，才交给主应用向 Finder 查询。
+            sendRequest(.copy, directory: nil)
         }
     }
 
     @objc private func openInTerminal(_ sender: Any?) {
-        guard let directoryURL = FIFinderSyncController.default().targetedURL() else {
-            NSSound.beep()
-            return
-        }
-
-        sendRequest(action: "open", directoryURL: directoryURL)
+        sendRequest(.open, directory: FIFinderSyncController.default().targetedURL())
     }
 
-    private func sendRequest(action: String, directoryURL: URL?) {
-        var request = URLComponents()
-        request.scheme = "finderutil"
-        request.host = action
-        if let directoryURL {
-            request.queryItems = [URLQueryItem(name: "path", value: directoryURL.path)]
-        }
-
-        guard let requestURL = request.url else {
+    private func sendRequest(_ action: FinderRequest.Action, directory: URL?) {
+        // 已有目录时打开终端不依赖窗口状态，也不用查询窗口列表。
+        let needsWindow = action != .open || directory?.isFileURL != true
+        let windowID = needsWindow ? FinderRequest.frontFinderWindowID() : nil
+        guard let requestURL = FinderRequest.makeURL(for: action, directory: directory, windowID: windowID) else {
             NSSound.beep()
             return
         }
@@ -111,7 +96,12 @@ final class FinderSync: FIFinderSync {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        NSWorkspace.shared.open([requestURL], withApplicationAt: applicationURL, configuration: .init()) { _, error in
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        configuration.hides = true
+        configuration.addsToRecentItems = false
+        configuration.allowsRunningApplicationSubstitution = false
+        NSWorkspace.shared.open([requestURL], withApplicationAt: applicationURL, configuration: configuration) { _, error in
             if error != nil {
                 NSSound.beep()
             }
